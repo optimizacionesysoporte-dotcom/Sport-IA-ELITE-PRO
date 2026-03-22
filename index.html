@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sport IA ELITE PRO</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0f2027;color:white;}
+#loginScreen{position:fixed;width:100%;height:100%;background:#000;display:flex;justify-content:center;align-items:center;z-index:10;}
+.container{display:flex;}
+.sidebar{width:230px;height:100vh;background:#111;padding:15px;position:fixed;}
+.menuBtn{display:block;margin:10px 0;padding:10px;background:#222;cursor:pointer;border-radius:8px;}
+.menuBtn:hover{background:#00c6ff;}
+.main{margin-left:250px;padding:20px;width:100%;}
+.card{background:#1a1a1a;padding:20px;margin:20px auto;width:360px;border-radius:15px;box-shadow:0 0 10px rgba(0,0,0,0.5);} 
+button,input{width:90%;padding:10px;margin:5px;border:none;border-radius:10px;}
+button{background:#00c6ff;color:white;cursor:pointer;}
+.modal{position:fixed;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;justify-content:center;align-items:center;}
+.modalContent{background:#111;padding:20px;border-radius:15px;}
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen">
+<div class="card">
+<h2>🔥 Sport IA PRO</h2>
+<input id="email" placeholder="Email">
+<input id="pass" placeholder="Pass">
+<button onclick="login()">Entrar</button>
+<button onclick="registro()">Crear cuenta</button>
+</div>
+</div>
+
+<div class="container">
+<div class="sidebar">
+<h3>MENU</h3>
+<div class="menuBtn" onclick="mostrar('home')">🏠 Inicio</div>
+<div class="menuBtn" onclick="mostrar('rachas')">🔥 Rachas</div>
+<div class="menuBtn" onclick="mostrar('logros')">🏆 Logros</div>
+<div class="menuBtn" onclick="mostrar('ranking')">🌍 Top</div>
+<div class="menuBtn" onclick="mostrar('ia')">🎯 IA</div>
+<div class="menuBtn" onclick="mostrar('penales')">⚽ Penales</div>
+<div class="menuBtn" onclick="mostrar('quiz')">🧠 Quiz</div>
+<button onclick="toggleMusic()">🎵</button>
+</div>
+
+<div class="main">
+
+<div id="home" class="section">
+<h2 id="userShow"></h2>
+
+<div class="card">
+<p id="matchReal"></p>
+<button onclick="usarPartidoReal()">Usar</button>
+<button onclick="generarPartido()">Nuevo</button>
+</div>
+
+<div class="card">
+<input id="teamA" placeholder="Equipo A">
+<input id="teamB" placeholder="Equipo B">
+<input id="g1" placeholder="Goles A">
+<input id="g2" placeholder="Goles B">
+<button onclick="simular()">Simular</button>
+<h2 id="resultado"></h2>
+</div>
+
+<div class="card" id="plan"></div>
+</div>
+
+<div id="rachas" class="section" style="display:none"></div>
+<div id="logros" class="section" style="display:none"></div>
+<div id="ranking" class="section" style="display:none"></div>
+
+<div id="ia" class="section" style="display:none">
+<div class="card">
+<h3>🤖 IA PRO</h3>
+<input id="iaInput" placeholder="Ej: River vs Boca, quien gana?">
+<button onclick="responderIA()">Analizar</button>
+<div id="iaRes"></div>
+</div>
+</div>
+
+<div id="penales" class="section" style="display:none">
+<div class="card">
+<h3>⚽ Penales</h3>
+<button onclick="penal('izq')">Izquierda</button>
+<button onclick="penal('centro')">Centro</button>
+<button onclick="penal('der')">Derecha</button>
+<p id="penalRes"></p>
+</div>
+</div>
+
+<div id="quiz" class="section" style="display:none">
+<div class="card">
+<h3>🧠 Quiz fútbol</h3>
+<button onclick="quiz()">Responder pregunta</button>
+<p id="quizRes"></p>
+</div>
+</div>
+
+</div>
+</div>
+
+<div class="modal" id="payModal">
+<div class="modalContent">
+<h2>💳 Premium</h2>
+<p>CVU: 0000003100058056642569</p>
+<button onclick="pagar()">Ya pagué</button>
+</div>
+</div>
+
+<audio id="music" loop>
+<source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">
+</audio>
+
+<script>
+let puntos=0, racha=0, mejor=0, simulaciones=0;
+let planTipo="free";
+let user="";
+let historial=[];
+
+function login(){user=email.value;localStorage.setItem("user",user);loginScreen.style.display="none";init();}
+function registro(){alert("Cuenta creada");}
+
+function init(){user=localStorage.getItem("user");userShow.innerText="👤 "+user;generarPartido();actualizarTodo();}
+
+function mostrar(sec){document.querySelectorAll(".section").forEach(s=>s.style.display="none");document.getElementById(sec).style.display="block";actualizarTodo();}
+
+let equipos=["River","Boca","Racing","Independiente","PSG","City","Real Madrid","Barcelona"];
+
+function generarPartido(){let a=equipos[Math.floor(Math.random()*equipos.length)];let b=equipos[Math.floor(Math.random()*equipos.length)];while(a===b){b=equipos[Math.floor(Math.random()*equipos.length)];}matchReal.innerText=a+" vs "+b;}
+
+function usarPartidoReal(){let t=matchReal.innerText.split(" vs ");teamA.value=t[0];teamB.value=t[1];}
+
+function simular(){let limite=planTipo==="free"?15:50;if(simulaciones>=limite){payModal.style.display="flex";return;}simulaciones++;
+let gA=Math.floor(Math.random()*5);let gB=Math.floor(Math.random()*5);
+let res=`${teamA.value} ${gA}-${gB} ${teamB.value}`;resultado.innerText=res;
+historial.unshift(res);if(historial.length>6)historial.pop();
+if(g1.value==gA && g2.value==gB){puntos+=10;racha++;}else racha=0;if(racha>mejor)mejor=racha;actualizarTodo();}
+
+function actualizarTodo(){
+plan.innerHTML=`<b>Plan:</b> ${planTipo} | ${simulaciones} partidas`;
+rachas.innerHTML=`<div class='card'>🔥 Racha: ${racha}<br>🏆 Mejor: ${mejor}</div>`;
+let log="";if(racha>=3)log+="🔥 En racha<br>";if(mejor>=5)log+="🏆 Pro<br>";if(puntos>=100)log+="⭐ Experto<br>";
+logros.innerHTML=`<div class='card'>${log||"Sin logros"}</div>`;
+ranking.innerHTML=`<div class='card'>🌍 Ranking<br>1.Pro 200⭐<br>2.Gamer 150⭐<br>3.${user} ${puntos}⭐</div>`;
+}
+
+// IA MEJORADA
+function responderIA(){
+let input=iaInput.value.toLowerCase();
+let resp=[];
+
+// detectar equipos
+let equipo1=null,equipo2=null;
+equipos.forEach(e=>{if(input.includes(e.toLowerCase())){if(!equipo1)equipo1=e;else equipo2=e;}});
+
+// lógica básica
+if(equipo1 && equipo2){
+let atk1=Math.random()*10;
+let atk2=Math.random()*10;
+
+if(atk1>atk2){
+resp.push(`📊 ${equipo1} tiene más chances de ganar`);
+resp.push("Clave: mejor ataque");
+}else{
+resp.push(`📊 ${equipo2} parte como favorito`);
+resp.push("Puede dominar el partido");
+}
+
+resp.push("⚠️ Igual puede haber sorpresa");
+}
+
+// contexto
+if(input.includes("messi")) resp.push("🐐 Messi puede cambiar el partido solo");
+if(input.includes("cr7")||input.includes("ronaldo")) resp.push("⚡ Cristiano es decisivo en momentos clave");
+if(input.includes("quien gana")) resp.push("Mi predicción es basada en forma simulada");
+
+// fallback
+if(resp.length===0){
+resp=["Decime equipos o algo más específico","Ej: River vs Boca"];
+}
+
+iaRes.innerHTML=resp.map(r=>"<p>"+r+"</p>").join("");
+}
+
+function penal(dir){let arr=["izq","centro","der"];let ia=arr[Math.floor(Math.random()*3)];if(dir!==ia){penalRes.innerText="⚽ GOL";puntos+=5;}else penalRes.innerText="❌ ATAJADO";actualizarTodo();}
+
+function quiz(){let q=[["Club de Messi","Inter Miami"],["Más champions","Real Madrid"],["Pais de Neymar","Brasil"],["Equipo de Mbappe","PSG"],["Club de CR7","Al Nassr"]];
+let p=q[Math.floor(Math.random()*q.length)];
+let r=prompt(p[0]);
+if(r && r.toLowerCase().includes(p[1].toLowerCase())){quizRes.innerText="Correcto";puntos+=5;}else quizRes.innerText="Incorrecto";actualizarTodo();}
+
+function pagar(){planTipo="premium";simulaciones=0;payModal.style.display="none";}
+function toggleMusic(){music.paused?music.play():music.pause();}
+</script>
+
+</body>
+</html>
+
